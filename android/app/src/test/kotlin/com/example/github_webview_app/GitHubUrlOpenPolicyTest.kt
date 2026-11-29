@@ -19,6 +19,8 @@ class GitHubUrlOpenPolicyTest {
             "https://user@github.com/o/r" to false,
             "https://@github.com/o/r" to false,
             "https://github.com:8443/o/r" to false,
+            "https://github.com/o/r/issues/1?q=a|b" to true,
+            "https://github.com/o/r/{x}" to true,
             "javascript:alert(1)" to false,
             "file:///etc/passwd" to false,
             "not a url" to false,
@@ -29,5 +31,22 @@ class GitHubUrlOpenPolicyTest {
         for ((input, expected) in cases) {
             assertEquals("input=$input", expected, GitHubUrlOpenPolicy.isAllowed(input))
         }
+    }
+
+    @Test
+    fun partitionOpensAcceptedAndCountsRejectedEntries() {
+        val mixed = GitHubUrlOpenPolicy.partition(
+            listOf("https://github.com/o/r/issues/1", "http://github.com/o/r/issues/2", 7, "https://github.com/o/r/pull/3")
+        )
+        assertEquals(listOf("https://github.com/o/r/issues/1", "https://github.com/o/r/pull/3"), mixed.allowed)
+        assertEquals(2, mixed.rejectedCount)
+
+        val allRejected = GitHubUrlOpenPolicy.partition(listOf("javascript:alert(1)", null))
+        assertEquals(emptyList<String>(), allRejected.allowed)
+        assertEquals(2, allRejected.rejectedCount)
+
+        val empty = GitHubUrlOpenPolicy.partition(emptyList<Any?>())
+        assertEquals(emptyList<String>(), empty.allowed)
+        assertEquals(0, empty.rejectedCount)
     }
 }
