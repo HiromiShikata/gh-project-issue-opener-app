@@ -25,7 +25,7 @@ class MainActivity : FlutterActivity() {
                     if (urls == null) {
                         result.error("INVALID_ARGUMENT", "urls must be a list", null)
                     } else {
-                        val allowedUrls = urls.filterIsInstance<String>().filter { isAllowedGitHubUrl(it) }
+                        val allowedUrls = urls.filterIsInstance<String>().filter { GitHubUrlOpenPolicy.isAllowed(it) }
                         openAllUrls(allowedUrls)
                         if (allowedUrls.size != urls.size) {
                             result.error("INVALID_ARGUMENT", "urls must be https://github.com URLs without userinfo or non-default port", null)
@@ -39,14 +39,6 @@ class MainActivity : FlutterActivity() {
                 }
             }
         }
-    }
-
-    private fun isAllowedGitHubUrl(url: String): Boolean {
-        val uri = Uri.parse(url)
-        return uri.scheme?.lowercase() == "https" &&
-            uri.host?.lowercase() == "github.com" &&
-            uri.userInfo == null &&
-            (uri.port == -1 || uri.port == 443)
     }
 
     private fun openAllUrls(urls: List<String>) {
