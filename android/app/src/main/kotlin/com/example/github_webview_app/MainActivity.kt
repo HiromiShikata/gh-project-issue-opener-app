@@ -26,10 +26,10 @@ class MainActivity : FlutterActivity() {
                         result.error("INVALID_ARGUMENT", "urls must be a list", null)
                     } else {
                         val allowedUrls = urls.filterIsInstance<String>().filter { isAllowedGitHubUrl(it) }
+                        openAllUrls(allowedUrls)
                         if (allowedUrls.size != urls.size) {
                             result.error("INVALID_ARGUMENT", "urls must be https://github.com URLs without userinfo or non-default port", null)
                         } else {
-                            openAllUrls(allowedUrls)
                             result.success(null)
                         }
                     }

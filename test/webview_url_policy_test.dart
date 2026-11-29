@@ -63,4 +63,16 @@ void main() {
       expect(shouldHandleNativeAppMessage(null), isFalse);
     });
   });
+
+  group('parseOpenAllUrls url policy', () {
+    test('drops urls that fail the github.com https policy and keeps the rest in order', () {
+      final List<String> result = parseOpenAllUrls(
+        '["https://github.com/owner/repo/issues/1","http://github.com/owner/repo/issues/2","https://evil.example/github.com/owner/repo/issues/3","https://github.com/owner/repo/pull/4"]',
+      );
+      expect(result, <String>[
+        'https://github.com/owner/repo/issues/1',
+        'https://github.com/owner/repo/pull/4',
+      ]);
+    });
+  });
 }
