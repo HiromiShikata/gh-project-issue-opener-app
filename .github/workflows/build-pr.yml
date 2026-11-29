@@ -15,11 +15,15 @@ jobs:
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 7
+    permissions:
+      contents: read
     steps:
       - uses: step-security/harden-runner@1d88384fd173af6ecb012dfd0264a306b711241a # v2
         with:
           egress-policy: audit
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: 'zulu'
@@ -37,18 +41,6 @@ jobs:
           echo "flutter.compileSdkVersion=36" > android/local.properties
           echo "flutter.targetSdkVersion=36" >> android/local.properties
           echo "flutter.minSdkVersion=21" >> android/local.properties
-      - name: Decode keystore
-        env:
-          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
-          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
-          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
-          STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
-        run: |
-          if [ -n "$KEYSTORE_BASE64" ]; then
-            echo "$KEYSTORE_BASE64" | base64 --decode > android/app/ci-signing.jks
-            printf 'storeFile=ci-signing.jks\nstorePassword=%s\nkeyAlias=%s\nkeyPassword=%s\n' \
-              "$STORE_PASSWORD" "$KEY_ALIAS" "$KEY_PASSWORD" > android/key.properties
-          fi
       - run: flutter pub get
       - run: flutter build apk --split-per-abi
       - name: Run Android unit tests
@@ -56,13 +48,52 @@ jobs:
         run: ./gradlew :app:testDebugUnitTest --no-daemon
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
-          name: release-apk-arm64-v8a-pr-${{ github.event.pull_request.number }}
+          name: unsigned-apk-arm64-v8a-pr-${{ github.event.pull_request.number }}
           path: build/app/outputs/flutter-apk/app-arm64-v8a-release.apk
+          retention-days: 1
+          if-no-files-found: error
+
+  sign:
+    needs: [build]
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 7
+    permissions:
+      contents: read
+    steps:
+      - uses: step-security/harden-runner@1d88384fd173af6ecb012dfd0264a306b711241a # v2
+        with:
+          egress-policy: audit
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
+        with:
+          name: unsigned-apk-arm64-v8a-pr-${{ github.event.pull_request.number }}
+          path: ${{ runner.temp }}/unsigned
+      - name: Sign APK with the CI keystore
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+          STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
+        run: |
+          set -euo pipefail
+          test -n "$KEYSTORE_BASE64"
+          BUILD_TOOLS=$(ls -d "$ANDROID_SDK_ROOT"/build-tools/*/ | sort -V | tail -n 1)
+          WORK="$RUNNER_TEMP/sign"
+          mkdir -p "$WORK"
+          printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$WORK/ci-signing.jks"
+          "${BUILD_TOOLS}zipalign" -f -p 4 "$RUNNER_TEMP/unsigned/app-arm64-v8a-release.apk" "$WORK/aligned.apk"
+          "${BUILD_TOOLS}apksigner" sign --ks "$WORK/ci-signing.jks" --ks-key-alias "$KEY_ALIAS" --ks-pass env:STORE_PASSWORD --key-pass env:KEY_PASSWORD --out "$WORK/app-arm64-v8a-release.apk" "$WORK/aligned.apk"
+          "${BUILD_TOOLS}apksigner" verify --print-certs "$WORK/app-arm64-v8a-release.apk"
+          rm -f "$WORK/ci-signing.jks" "$WORK/aligned.apk"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: release-apk-arm64-v8a-pr-${{ github.event.pull_request.number }}
+          path: ${{ runner.temp }}/sign/app-arm64-v8a-release.apk
           retention-days: 7
 
   post_artifact_link:
     runs-on: ubuntu-latest
-    needs: [build]
+    needs: [sign]
     if: github.event.pull_request.head.repo.full_name == github.repository
     concurrency:
       group: post-artifact-link-pr-${{ github.event.pull_request.number }}
