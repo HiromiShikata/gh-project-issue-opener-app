@@ -24,7 +24,7 @@ class GitHubUrlOpenPolicyTest {
             "https://api.github.com/" to false,
             "https://github.com@evil.example/" to false,
             "https://user@github.com/o/r" to false,
-            "https://@github.com/o/r" to false,
+            "https://@github.com/o/r" to true,
             "https://github.com:8443/o/r" to false,
             "javascript:alert(1)" to false,
             "file:///etc/passwd" to false,

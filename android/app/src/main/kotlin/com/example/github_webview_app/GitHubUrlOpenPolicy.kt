@@ -29,7 +29,7 @@ object GitHubUrlOpenPolicy {
         }
         return uri.scheme?.lowercase() == "https" &&
             uri.host?.lowercase() == "github.com" &&
-            uri.rawUserInfo == null &&
+            (uri.rawUserInfo ?: "").isEmpty() &&
             (uri.port == -1 || uri.port == 443)
     }
 
