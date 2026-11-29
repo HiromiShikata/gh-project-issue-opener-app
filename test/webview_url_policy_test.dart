@@ -74,5 +74,12 @@ void main() {
         'https://github.com/owner/repo/pull/4',
       ]);
     });
+
+    test('map payload applies the policy before the limit', () {
+      final List<String> result = parseOpenAllUrls(
+        '{"urls":["http://github.com/owner/repo/issues/1","https://github.com/owner/repo/issues/2","https://github.com/owner/repo/issues/3"],"limit":1}',
+      );
+      expect(result, <String>['https://github.com/owner/repo/issues/2']);
+    });
   });
 }

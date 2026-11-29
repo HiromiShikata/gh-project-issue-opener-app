@@ -4,14 +4,26 @@ import java.net.URI
 import java.net.URISyntaxException
 
 object GitHubUrlOpenPolicy {
-    data class Partition(val allowed: List<String>, val rejectedCount: Int)
+    const val REJECTED_MESSAGE = "urls must be https://github.com URLs without userinfo or non-default port"
+
+    data class OpenPlan(val toOpen: List<String>, val errorMessage: String?)
+
+    private val malformedPercentEscape = Regex("%(?![0-9A-Fa-f]{2})")
+    private val unsafeUriCharacter = Regex("[^A-Za-z0-9\\-._~!\\$&'()*+,;=:@/?#%]")
+
+    fun planOpen(arguments: Any?): OpenPlan? {
+        val urls = arguments as? List<*> ?: return null
+        val allowed = urls.filterIsInstance<String>().filter { isAllowed(it) }
+        val hasRejected = allowed.size != urls.size
+        return OpenPlan(allowed, if (hasRejected) REJECTED_MESSAGE else null)
+    }
 
     fun isAllowed(url: Any?): Boolean {
         if (url !is String) {
             return false
         }
         val uri = try {
-            URI(encodeUnescapedBrowserCharacters(url))
+            URI(percentEncodeForUri(url))
         } catch (e: URISyntaxException) {
             return false
         }
@@ -21,11 +33,10 @@ object GitHubUrlOpenPolicy {
             (uri.port == -1 || uri.port == 443)
     }
 
-    fun partition(urls: List<*>): Partition {
-        val allowed = urls.filterIsInstance<String>().filter { isAllowed(it) }
-        return Partition(allowed, urls.size - allowed.size)
+    private fun percentEncodeForUri(url: String): String {
+        val withValidEscapes = malformedPercentEscape.replace(url, "%25")
+        return unsafeUriCharacter.replace(withValidEscapes) { match ->
+            match.value.toByteArray(Charsets.UTF_8).joinToString("") { "%%%02X".format(it.toInt() and 0xFF) }
+        }
     }
-
-    private fun encodeUnescapedBrowserCharacters(url: String): String =
-        url.replace("|", "%7C").replace("{", "%7B").replace("}", "%7D").replace("^", "%5E")
 }
