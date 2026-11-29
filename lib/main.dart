@@ -6,11 +6,11 @@ import 'dart:convert';
 List<String> parseOpenAllUrls(String payloadJson) {
   final dynamic decoded = json.decode(payloadJson);
   if (decoded is List<dynamic>) {
-    return decoded.cast<String>();
+    return decoded.cast<String>().where(isAllowedWebViewUrl).toList();
   }
   if (decoded is Map<String, dynamic>) {
     final List<String> urls =
-        (decoded['urls'] as List<dynamic>).cast<String>();
+        (decoded['urls'] as List<dynamic>).cast<String>().where(isAllowedWebViewUrl).toList();
     final int limit = (decoded['limit'] as num?)?.toInt() ?? 0;
     return selectUrlsForBulkOpen(urls, limit: limit);
   }

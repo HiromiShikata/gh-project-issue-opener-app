@@ -21,12 +21,17 @@ class MainActivity : FlutterActivity() {
                     result.success(sharedText ?: "")
                 }
                 "openAllUrls" -> {
-                    val urls = call.arguments as? List<*>
-                    if (urls == null) {
+                    val plan = GitHubUrlOpenPolicy.planOpen(call.arguments)
+                    if (plan == null) {
                         result.error("INVALID_ARGUMENT", "urls must be a list", null)
                     } else {
-                        openAllUrls(urls.filterIsInstance<String>())
-                        result.success(null)
+                        openAllUrls(plan.toOpen)
+                        val errorMessage = plan.errorMessage
+                        if (errorMessage != null) {
+                            result.error("INVALID_ARGUMENT", errorMessage, null)
+                        } else {
+                            result.success(null)
+                        }
                     }
                 }
                 else -> {
