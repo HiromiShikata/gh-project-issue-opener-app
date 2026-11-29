@@ -39,9 +39,20 @@ class GitHubUrlOpenPolicyTest {
     }
 
     @Test
-    fun planOpenForNonListArgumentsIsNull() {
+    fun planOpenForNonStringNonListArgumentsIsNull() {
         assertNull(GitHubUrlOpenPolicy.planOpen(null))
-        assertNull(GitHubUrlOpenPolicy.planOpen("https://github.com/o/r/issues/1"))
+        assertNull(GitHubUrlOpenPolicy.planOpen(42))
+    }
+
+    @Test
+    fun planOpenAcceptsSingleStringAsOneEntry() {
+        val accepted = GitHubUrlOpenPolicy.planOpen("https://github.com/o/r/issues/1")!!
+        assertEquals(listOf("https://github.com/o/r/issues/1"), accepted.toOpen)
+        assertNull(accepted.errorMessage)
+
+        val rejected = GitHubUrlOpenPolicy.planOpen("http://github.com/o/r/issues/1")!!
+        assertEquals(emptyList<String>(), rejected.toOpen)
+        assertEquals(GitHubUrlOpenPolicy.REJECTED_MESSAGE, rejected.errorMessage)
     }
 
     @Test

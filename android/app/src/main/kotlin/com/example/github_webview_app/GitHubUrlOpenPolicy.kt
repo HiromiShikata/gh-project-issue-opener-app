@@ -12,7 +12,11 @@ object GitHubUrlOpenPolicy {
     private val unsafeUriCharacter = Regex("[^A-Za-z0-9\\-._~!\\$&'()*+,;=:@/?#%]")
 
     fun planOpen(arguments: Any?): OpenPlan? {
-        val urls = arguments as? List<*> ?: return null
+        val urls: List<*> = when (arguments) {
+            is List<*> -> arguments
+            is String -> listOf(arguments)
+            else -> return null
+        }
         val allowed = urls.filterIsInstance<String>().filter { isAllowed(it) }
         val hasRejected = allowed.size != urls.size
         return OpenPlan(allowed, if (hasRejected) REJECTED_MESSAGE else null)
