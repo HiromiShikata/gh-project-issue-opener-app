@@ -45,15 +45,14 @@ bool isAllowedWebViewUrl(String? url) {
 
 Future<bool> handleNativeCall(
   MethodCall call,
-  void Function(String url) loadUrl,
+  bool Function(String url) loadUrl,
 ) async {
   if (call.method != 'onNewIntent') {
     throw MissingPluginException('Not implemented: ${call.method}');
   }
   final Object? arguments = call.arguments;
   if (arguments is String && isAllowedWebViewUrl(arguments)) {
-    loadUrl(arguments);
-    return true;
+    return loadUrl(arguments);
   }
   return false;
 }
@@ -91,6 +90,7 @@ class WebViewScreen extends StatefulWidget {
 class _WebViewScreenState extends State<WebViewScreen> {
   WebViewController? _controller;
   String? _currentUrl;
+  String? _pendingIncomingUrl;
   static const platform = MethodChannel('com.example.github_webview_app/tasker');
 
   @override
@@ -104,8 +104,9 @@ class _WebViewScreenState extends State<WebViewScreen> {
 
   Future<void> _initializeWebView() async {
     final String requestedUrl = await _getInitialUrl();
-    final String initialUrl =
-        isAllowedWebViewUrl(requestedUrl) ? requestedUrl : _fallbackUrl;
+    final String? pendingUrl = _pendingIncomingUrl;
+    final String initialUrl = pendingUrl ??
+        (isAllowedWebViewUrl(requestedUrl) ? requestedUrl : _fallbackUrl);
     final controller = WebViewController()
       ..setJavaScriptMode(JavaScriptMode.unrestricted)
       ..enableZoom(true)
@@ -154,8 +155,14 @@ class _WebViewScreenState extends State<WebViewScreen> {
     });
   }
 
-  void _loadIncomingUrl(String url) {
-    _controller?.loadRequest(Uri.parse(url));
+  bool _loadIncomingUrl(String url) {
+    final WebViewController? controller = _controller;
+    if (controller == null) {
+      _pendingIncomingUrl = url;
+      return true;
+    }
+    controller.loadRequest(Uri.parse(url));
+    return true;
   }
 
   @override

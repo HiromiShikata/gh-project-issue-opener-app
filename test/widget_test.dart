@@ -224,11 +224,20 @@ void main() {
 
       final bool handled = await handleNativeCall(
         const MethodCall('onNewIntent', allowed),
-        loaded.add,
+        (String url) { loaded.add(url); return true; },
       );
 
       expect(handled, isTrue);
       expect(loaded, <String>[allowed]);
+    });
+
+    test('reports false when the loader cannot load the url', () async {
+      final bool handled = await handleNativeCall(
+        const MethodCall('onNewIntent', allowed),
+        (String _) => false,
+      );
+
+      expect(handled, isFalse);
     });
 
     test('ignores disallowed or non-string onNewIntent payloads', () async {
@@ -244,7 +253,7 @@ void main() {
       for (final Object? payload in payloads) {
         final bool handled = await handleNativeCall(
           MethodCall('onNewIntent', payload),
-          loaded.add,
+          (String url) { loaded.add(url); return true; },
         );
         expect(handled, isFalse);
       }
@@ -253,8 +262,8 @@ void main() {
     });
 
     test('rejects an unknown method', () async {
-      expect(
-        handleNativeCall(const MethodCall('other', allowed), (String _) {}),
+      await expectLater(
+        handleNativeCall(const MethodCall('other', allowed), (String _) => false),
         throwsA(isA<MissingPluginException>()),
       );
     });
