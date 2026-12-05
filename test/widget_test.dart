@@ -215,4 +215,116 @@ void main() {
       },
     );
   });
+
+  group('resolveInitialUrl', () {
+    const String pending = 'https://github.com/owner/repo/issues/5';
+    const String requested = 'https://github.com/owner/repo/issues/6';
+    final List<Map<String, Object?>> cases = <Map<String, Object?>>[
+      <String, Object?>{
+        'pending': pending,
+        'requested': requested,
+        'expected': pending,
+      },
+      <String, Object?>{
+        'pending': null,
+        'requested': requested,
+        'expected': requested,
+      },
+      <String, Object?>{
+        'pending': null,
+        'requested': 'https://example.com/',
+        'expected': 'https://github.com/users/HiromiShikata/projects/48/views/16',
+      },
+    ];
+
+    test('prefers a pending incoming url, then an allowed requested url, then the fallback', () {
+      for (final Map<String, Object?> testCase in cases) {
+        expect(
+          resolveInitialUrl(
+            pendingIncomingUrl: testCase['pending'] as String?,
+            requestedUrl: testCase['requested'] as String,
+          ),
+          testCase['expected'],
+        );
+      }
+    });
+  });
+
+  group('handleNativeCall', () {
+    const String allowed = 'https://github.com/owner/repo/issues/9';
+
+    test('loads an allowed url delivered by onNewIntent', () async {
+      final List<String> loaded = <String>[];
+
+      final bool handled = await handleNativeCall(
+        const MethodCall('onNewIntent', allowed),
+        (String url) { loaded.add(url); return true; },
+      );
+
+      expect(handled, isTrue);
+      expect(loaded, <String>[allowed]);
+    });
+
+    test('reports false when the loader cannot load the url', () async {
+      final bool handled = await handleNativeCall(
+        const MethodCall('onNewIntent', allowed),
+        (String _) => false,
+      );
+
+      expect(handled, isFalse);
+    });
+
+    test('ignores disallowed or non-string onNewIntent payloads', () async {
+      final List<String> loaded = <String>[];
+      final List<Object?> payloads = <Object?>[
+        null,
+        '',
+        'https://example.com/owner/repo/issues/9',
+        'http://github.com/owner/repo/issues/9',
+        42,
+      ];
+
+      for (final Object? payload in payloads) {
+        final bool handled = await handleNativeCall(
+          MethodCall('onNewIntent', payload),
+          (String url) { loaded.add(url); return true; },
+        );
+        expect(handled, isFalse);
+      }
+
+      expect(loaded, isEmpty);
+    });
+
+    test('rejects an unknown method', () async {
+      await expectLater(
+        handleNativeCall(const MethodCall('other', allowed), (String _) => false),
+        throwsA(isA<MissingPluginException>()),
+      );
+    });
+  });
+
+  testWidgets('screen registers the onNewIntent handler on the channel', (
+    WidgetTester tester,
+  ) async {
+    const MethodChannel channel = MethodChannel(
+      'com.example.github_webview_app/tasker',
+    );
+    await tester.pumpWidget(const MyApp());
+
+    ByteData? reply;
+    await TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .handlePlatformMessage(
+          channel.name,
+          channel.codec.encodeMethodCall(
+            const MethodCall(
+              'onNewIntent',
+              'https://github.com/owner/repo/issues/9',
+            ),
+          ),
+          (ByteData? data) => reply = data,
+        );
+
+    expect(reply, isNotNull);
+    expect(channel.codec.decodeEnvelope(reply!), isTrue);
+  });
 }

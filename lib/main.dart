@@ -43,6 +43,30 @@ bool isAllowedWebViewUrl(String? url) {
       (!uri.hasPort || uri.port == 443);
 }
 
+Future<bool> handleNativeCall(
+  MethodCall call,
+  bool Function(String url) loadUrl,
+) async {
+  if (call.method != 'onNewIntent') {
+    throw MissingPluginException('Not implemented: ${call.method}');
+  }
+  final Object? arguments = call.arguments;
+  if (arguments is String && isAllowedWebViewUrl(arguments)) {
+    return loadUrl(arguments);
+  }
+  return false;
+}
+
+String resolveInitialUrl({
+  required String? pendingIncomingUrl,
+  required String requestedUrl,
+}) {
+  if (pendingIncomingUrl != null) {
+    return pendingIncomingUrl;
+  }
+  return isAllowedWebViewUrl(requestedUrl) ? requestedUrl : _fallbackUrl;
+}
+
 bool shouldHandleNativeAppMessage(String? currentUrl) {
   return isAllowedWebViewUrl(currentUrl);
 }
@@ -76,18 +100,26 @@ class WebViewScreen extends StatefulWidget {
 class _WebViewScreenState extends State<WebViewScreen> {
   WebViewController? _controller;
   String? _currentUrl;
+  String? _pendingIncomingUrl;
   static const platform = MethodChannel('com.example.github_webview_app/tasker');
 
   @override
   void initState() {
     super.initState();
+    platform.setMethodCallHandler(
+      (MethodCall call) => handleNativeCall(call, _loadIncomingUrl),
+    );
     _initializeWebView();
   }
 
   Future<void> _initializeWebView() async {
     final String requestedUrl = await _getInitialUrl();
-    final String initialUrl =
-        isAllowedWebViewUrl(requestedUrl) ? requestedUrl : _fallbackUrl;
+    final String? pendingUrl = _pendingIncomingUrl;
+    _pendingIncomingUrl = null;
+    final String initialUrl = resolveInitialUrl(
+      pendingIncomingUrl: pendingUrl,
+      requestedUrl: requestedUrl,
+    );
     final controller = WebViewController()
       ..setJavaScriptMode(JavaScriptMode.unrestricted)
       ..enableZoom(true)
@@ -134,6 +166,22 @@ class _WebViewScreenState extends State<WebViewScreen> {
     setState(() {
       _controller = controller;
     });
+  }
+
+  bool _loadIncomingUrl(String url) {
+    final WebViewController? controller = _controller;
+    if (controller == null) {
+      _pendingIncomingUrl = url;
+      return true;
+    }
+    controller.loadRequest(Uri.parse(url));
+    return true;
+  }
+
+  @override
+  void dispose() {
+    platform.setMethodCallHandler(null);
+    super.dispose();
   }
 
   Future<String> _getInitialUrl() async {
