@@ -43,6 +43,21 @@ bool isAllowedWebViewUrl(String? url) {
       (!uri.hasPort || uri.port == 443);
 }
 
+Future<bool> handleNativeCall(
+  MethodCall call,
+  void Function(String url) loadUrl,
+) async {
+  if (call.method != 'onNewIntent') {
+    throw MissingPluginException('Not implemented: ${call.method}');
+  }
+  final Object? arguments = call.arguments;
+  if (arguments is String && isAllowedWebViewUrl(arguments)) {
+    loadUrl(arguments);
+    return true;
+  }
+  return false;
+}
+
 bool shouldHandleNativeAppMessage(String? currentUrl) {
   return isAllowedWebViewUrl(currentUrl);
 }
@@ -81,6 +96,9 @@ class _WebViewScreenState extends State<WebViewScreen> {
   @override
   void initState() {
     super.initState();
+    platform.setMethodCallHandler(
+      (MethodCall call) => handleNativeCall(call, _loadIncomingUrl),
+    );
     _initializeWebView();
   }
 
@@ -134,6 +152,16 @@ class _WebViewScreenState extends State<WebViewScreen> {
     setState(() {
       _controller = controller;
     });
+  }
+
+  void _loadIncomingUrl(String url) {
+    _controller?.loadRequest(Uri.parse(url));
+  }
+
+  @override
+  void dispose() {
+    platform.setMethodCallHandler(null);
+    super.dispose();
   }
 
   Future<String> _getInitialUrl() async {
