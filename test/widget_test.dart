@@ -216,6 +216,40 @@ void main() {
     );
   });
 
+  group('resolveInitialUrl', () {
+    const String pending = 'https://github.com/owner/repo/issues/5';
+    const String requested = 'https://github.com/owner/repo/issues/6';
+    final List<Map<String, Object?>> cases = <Map<String, Object?>>[
+      <String, Object?>{
+        'pending': pending,
+        'requested': requested,
+        'expected': pending,
+      },
+      <String, Object?>{
+        'pending': null,
+        'requested': requested,
+        'expected': requested,
+      },
+      <String, Object?>{
+        'pending': null,
+        'requested': 'https://example.com/',
+        'expected': 'https://github.com/users/HiromiShikata/projects/48/views/16',
+      },
+    ];
+
+    test('prefers a pending incoming url, then an allowed requested url, then the fallback', () {
+      for (final Map<String, Object?> testCase in cases) {
+        expect(
+          resolveInitialUrl(
+            pendingIncomingUrl: testCase['pending'] as String?,
+            requestedUrl: testCase['requested'] as String,
+          ),
+          testCase['expected'],
+        );
+      }
+    });
+  });
+
   group('handleNativeCall', () {
     const String allowed = 'https://github.com/owner/repo/issues/9';
 

@@ -57,6 +57,16 @@ Future<bool> handleNativeCall(
   return false;
 }
 
+String resolveInitialUrl({
+  required String? pendingIncomingUrl,
+  required String requestedUrl,
+}) {
+  if (pendingIncomingUrl != null) {
+    return pendingIncomingUrl;
+  }
+  return isAllowedWebViewUrl(requestedUrl) ? requestedUrl : _fallbackUrl;
+}
+
 bool shouldHandleNativeAppMessage(String? currentUrl) {
   return isAllowedWebViewUrl(currentUrl);
 }
@@ -105,8 +115,11 @@ class _WebViewScreenState extends State<WebViewScreen> {
   Future<void> _initializeWebView() async {
     final String requestedUrl = await _getInitialUrl();
     final String? pendingUrl = _pendingIncomingUrl;
-    final String initialUrl = pendingUrl ??
-        (isAllowedWebViewUrl(requestedUrl) ? requestedUrl : _fallbackUrl);
+    _pendingIncomingUrl = null;
+    final String initialUrl = resolveInitialUrl(
+      pendingIncomingUrl: pendingUrl,
+      requestedUrl: requestedUrl,
+    );
     final controller = WebViewController()
       ..setJavaScriptMode(JavaScriptMode.unrestricted)
       ..enableZoom(true)
