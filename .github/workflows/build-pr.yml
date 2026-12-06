@@ -39,7 +39,7 @@ jobs:
           echo y | $ANDROID_SDK_ROOT/cmdline-tools/latest/bin/sdkmanager "platforms;android-37.0"
       - run: |
           echo "flutter.compileSdkVersion=37" > android/local.properties
-          echo "flutter.targetSdkVersion=36" >> android/local.properties
+          echo "flutter.targetSdkVersion=37" >> android/local.properties
           echo "flutter.minSdkVersion=21" >> android/local.properties
       - run: flutter pub get
       - run: flutter build apk --split-per-abi
