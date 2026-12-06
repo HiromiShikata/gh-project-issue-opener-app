@@ -34,12 +34,12 @@ jobs:
           channel: 'stable'
           cache: true
       - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6
-      - name: Install Android SDK Platform 36
+      - name: Install Android SDK Platform 37
         run: |
-          echo y | $ANDROID_SDK_ROOT/cmdline-tools/latest/bin/sdkmanager "platforms;android-36"
+          echo y | $ANDROID_SDK_ROOT/cmdline-tools/latest/bin/sdkmanager "platforms;android-37.0"
       - run: |
-          echo "flutter.compileSdkVersion=36" > android/local.properties
-          echo "flutter.targetSdkVersion=36" >> android/local.properties
+          echo "flutter.compileSdkVersion=37" > android/local.properties
+          echo "flutter.targetSdkVersion=37" >> android/local.properties
           echo "flutter.minSdkVersion=21" >> android/local.properties
       - run: flutter pub get
       - run: flutter build apk --split-per-abi
