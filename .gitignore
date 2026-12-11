@@ -46,3 +46,9 @@ app.*.map.json
 android/key.properties
 android/app/*.jks
 android/app/*.keystore
+
+# Environment files and private keys (never commit secrets)
+.env
+.env.*
+*.pem
+*.key
