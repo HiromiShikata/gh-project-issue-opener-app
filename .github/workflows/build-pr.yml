@@ -42,6 +42,7 @@ jobs:
           echo "flutter.targetSdkVersion=37" >> android/local.properties
           echo "flutter.minSdkVersion=21" >> android/local.properties
       - run: flutter pub get
+      - run: flutter test
       - run: flutter build apk --split-per-abi
       - name: Run Android unit tests
         working-directory: android
