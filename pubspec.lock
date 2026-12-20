@@ -13,7 +13,7 @@ packages:
     dependency: transitive
     description:
       name: async
-      sha256: "e2eb0491ba5ddb6177742d2da23904574082139b07c1e33b8503b9f46f3e1a37"
+      sha256: e2eb0491ba5ddb6177742d2da23904574082139b07c1e33b8503b9f46f3e1a37
       url: "https://pub.dev"
     source: hosted
     version: "2.13.1"
@@ -108,7 +108,7 @@ packages:
     dependency: transitive
     description:
       name: lints
-      sha256: 12f842a479589fea194fe5c5a3095abc7be0c1f2ddfa9a0e76aed1dbd26a87df
+      sha256: "12f842a479589fea194fe5c5a3095abc7be0c1f2ddfa9a0e76aed1dbd26a87df"
       url: "https://pub.dev"
     source: hosted
     version: "6.1.0"
@@ -132,10 +132,10 @@ packages:
     dependency: transitive
     description:
       name: material_color_utilities
-      sha256: "cda64b65529b9737e5c9bf7ef386c907f2a58707039a3033788030da927133d0"
+      sha256: "9c337007e82b1889149c82ed242ed1cb24a66044e30979c44912381e9be4c48b"
       url: "https://pub.dev"
     source: hosted
-    version: "0.13.1"
+    version: "0.13.0"
   meta:
     dependency: transitive
     description:
@@ -217,10 +217,10 @@ packages:
     dependency: transitive
     description:
       name: test_api
-      sha256: "47481c58bb92d0b1d218f0510ff5647e768f8e1256d07077a151fb520923b51d"
+      sha256: "0a10344e901e5b2e63819567951cb6a06673ed6b84f40462188ff5a0c41f371f"
       url: "https://pub.dev"
     source: hosted
-    version: "0.7.15"
+    version: "0.7.14"
   url_launcher:
     dependency: "direct main"
     description:
@@ -241,7 +241,7 @@ packages:
     dependency: transitive
     description:
       name: url_launcher_ios
-      sha256: 8faa1aab294f1ab4040b43660c887b0418d5fa4f0cffef76a484e6aa1092eb4a
+      sha256: "8faa1aab294f1ab4040b43660c887b0418d5fa4f0cffef76a484e6aa1092eb4a"
       url: "https://pub.dev"
     source: hosted
     version: "6.4.2"
@@ -249,7 +249,7 @@ packages:
     dependency: transitive
     description:
       name: url_launcher_linux
-      sha256: 10f86fef4c2c43563fa6c211ff9cf757adf4d3ab762c56bd430664a947d70cd0
+      sha256: "10f86fef4c2c43563fa6c211ff9cf757adf4d3ab762c56bd430664a947d70cd0"
       url: "https://pub.dev"
     source: hosted
     version: "3.2.3"
@@ -281,10 +281,10 @@ packages:
     dependency: transitive
     description:
       name: url_launcher_windows
-      sha256: "6c5ad3f22cd4c38e089b81963b3cd7bb83b111b2df5dce008bb066162f42e429"
+      sha256: "6c8c27735f7fe778dce3d6e534d3b480ca58ad82432514c9d8c43bf94290e665"
       url: "https://pub.dev"
     source: hosted
-    version: "3.1.6"
+    version: "3.1.7"
   vector_math:
     dependency: transitive
     description:
@@ -297,7 +297,7 @@ packages:
     dependency: transitive
     description:
       name: vm_service
-      sha256: 89b11d62e1040ee681af3b4f1c97a803ecbf010c6e8b9c5896ee5b08c3bf7b78
+      sha256: "89b11d62e1040ee681af3b4f1c97a803ecbf010c6e8b9c5896ee5b08c3bf7b78"
       url: "https://pub.dev"
     source: hosted
     version: "15.4.0"
@@ -342,5 +342,5 @@ packages:
     source: hosted
     version: "3.27.2"
 sdks:
-  dart: ">=3.13.0 <4.0.0"
+  dart: ">=3.14.3 <4.0.0"
   flutter: ">=3.47.0"
